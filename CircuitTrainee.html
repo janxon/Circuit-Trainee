@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>電気回路 択一特訓</title>
+  <style>
+    /* =========================================================================
+       テーマ変数・ベーススタイル
+       ========================================================================= */
+    :root {
+      font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;
+      color: #eaf3ff;
+      background: #09152a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+    }
+
+    .app {
+      min-height: 100dvh;
+      max-width: 1100px;
+      margin: auto;
+      padding: clamp(12px, 3vw, 28px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1 {
+      font-size: clamp(24px, 4vw, 36px);
+      margin: 0;
+    }
+
+    .muted {
+      color: #b6c9e2;
+    }
+
+    .top {
+      text-align: center;
+      padding: 14px 0 22px;
+    }
+
+    .screen[hidden] {
+      display: none !important;
+    }
+
+    .screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #ffda67;
+      outline-offset: 3px;
+    }
+
+    .foot {
+      text-align: center;
+      color: #9fb5d5;
+      padding: 16px;
+      font-size: 13px;
+    }
+
+    /* =========================================================================
+       ホーム画面（レベル選択）
+       ========================================================================= */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(175px, 1fr));
+      gap: 16px;
+      flex: 1;
+    }
+
+    .level {
+      color: white;
+      border: 1px solid #6a86ae;
+      border-radius: 20px;
+      padding: clamp(15px, 3vw, 30px);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      background: linear-gradient(135deg, #174477, #2766ae);
+    }
+
+    .level:nth-child(2) { background: linear-gradient(135deg, #155c66, #16898b); }
+    .level:nth-child(3) { background: linear-gradient(135deg, #554081, #7953b6); }
+    .level:nth-child(4) { background: linear-gradient(135deg, #784328, #bd6838); }
+
+    .level strong {
+      font-size: clamp(25px, 4vw, 38px);
+    }
+
+    .level span {
+      font-size: clamp(13px, 2vw, 17px);
+      line-height: 1.6;
+    }
+
+    .level .arrow {
+      text-align: right;
+      font-size: 26px;
+    }
+
+    /* =========================================================================
+       演習画面（ツールバー・問題カード・選択肢・解説）
+       ========================================================================= */
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .back,
+    .next {
+      border: 1px solid #6684ac;
+      border-radius: 12px;
+      background: #203c63;
+      color: white;
+      padding: 12px 17px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .next {
+      background: #2563eb;
+      border: 0;
+    }
+
+    .stats {
+      color: #c4d6ee;
+      font-size: 14px;
+    }
+
+    .timer {
+      font-weight: 800;
+      color: #b7edff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer.over {
+      color: #ffbf90;
+    }
+
+    .card {
+      background: #132a4b;
+      border: 1px solid #365980;
+      border-radius: 18px;
+      padding: clamp(15px, 3vw, 25px);
+      flex: 1;
+    }
+
+    .heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .heading h2 {
+      font-size: clamp(22px, 3vw, 29px);
+      margin: 0;
+    }
+
+    .tag {
+      border-radius: 99px;
+      background: #285a8d;
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+
+    .diagram {
+      margin: 16px auto;
+      background: #f8fbff;
+      border-radius: 14px;
+      padding: 10px;
+      max-width: 750px;
+    }
+
+    .diagram svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      max-height: 290px;
+    }
+
+    .question {
+      font-size: clamp(17px, 2.4vw, 22px);
+      font-weight: 700;
+      margin: 18px 0;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .choice {
+      min-height: 80px;
+      border: 1px solid #607ca5;
+      border-radius: 14px;
+      background: #213e65;
+      color: white;
+      font: inherit;
+      font-size: clamp(17px, 2.4vw, 22px);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .choice:hover:not(:disabled) { background: #31598b; }
+    .choice.correct { background: #166b50; border-color: #61e5a9; }
+    .choice.wrong { background: #873c45; border-color: #ffa2a9; }
+    .choice:disabled { cursor: default; }
+
+    /* Ω記号のフォント崩れ・太字化を防ぐ専用クラス */
+    .ohm {
+      font-family: Arial, "Segoe UI Symbol", "Segoe UI", sans-serif;
+      font-weight: 500;
+      font-style: normal;
+      font-synthesis: none;
+    }
+
+    .result {
+      margin-top: 16px;
+      text-align: center;
+      font-size: clamp(42px, 9vw, 76px);
+      font-weight: 900;
+      letter-spacing: .08em;
+      padding: 14px;
+      border-radius: 16px;
+    }
+
+    .result.ok { background: #124c3d; color: #a7ffcf; }
+    .result.ng { background: #682b38; color: #ffd1d1; }
+
+    .explainBtn {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      border: 2px solid #8bb8ff;
+      background: #244f85;
+      color: white;
+      border-radius: 13px;
+      padding: 15px;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .barRow {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 10px;
+      align-items: center;
+      margin: 9px 0;
+    }
+
+    .barTrack {
+      background: #132945;
+      border-radius: 7px;
+      overflow: hidden;
+      height: 25px;
+    }
+
+    .barFill {
+      height: 100%;
+      background: #4da6ff;
+      border-radius: 7px;
+      min-width: 4px;
+    }
+
+    .barFill.second {
+      background: #f4b34e;
+    }
+
+    .explainBox {
+      margin-top: 12px;
+      padding: 15px;
+      background: #eaf3ff;
+      color: #152c47;
+      border-radius: 12px;
+      line-height: 1.8;
+    }
+
+    .explainBox h3 {
+      margin: 10px 0 4px;
+      font-size: 18px;
+    }
+
+    .explainBox p {
+      margin: 5px 0 12px;
+    }
+
+    .barNote {
+      font-size: 12px;
+      color: #435c78;
+    }
+
+    .feedback {
+      margin-top: 16px;
+      border-radius: 12px;
+      background: #233c5e;
+      padding: 15px;
+      line-height: 1.7;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+
+    /* =========================================================================
+       結果画面
+       ========================================================================= */
+    .scoreCard {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      text-align: center;
+      background: #132a4b;
+      border: 1px solid #365980;
+      border-radius: 22px;
+      padding: 25px;
+    }
+
+    .scoreBig {
+      font-size: clamp(68px, 14vw, 128px);
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .pass { color: #83f2b6; }
+    .fail { color: #ffb0b5; }
+
+    .scoreStatus {
+      font-size: clamp(30px, 6vw, 52px);
+      font-weight: 900;
+    }
+
+    .scoreCard p {
+      color: #c4d6ee;
+      font-size: 18px;
+    }
+
+    .scoreBreakdown {
+      background: #203b5f;
+      border-radius: 14px;
+      padding: 15px 22px;
+      line-height: 1.9;
+      text-align: left;
+      font-size: 17px;
+    }
+
+    .scoreBreakdown strong {
+      color: #fff;
+    }
+
+    .homeButton {
+      border: 0;
+      background: #2563eb;
+      color: white;
+      padding: 17px 32px;
+      border-radius: 14px;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       モバイル対応
+       ========================================================================= */
+    @media (max-width: 520px) {
+      .grid { gap: 10px; }
+      .level { padding: 14px; }
+      .choices { gap: 9px; }
+      .choice { min-height: 70px; }
+      .card { padding: 12px; }
+      .tag { font-size: 11px; }
+      .diagram { padding: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- ホーム画面 -->
+    <section id="home" class="screen">
+      <header class="top">
+        <h1>⚡ 電気回路 択一特訓</h1>
+        <p class="muted">回路図を読み、直感で正解を選ぶトレーニング</p>
+      </header>
+      <div class="grid" id="levels"></div>
+      <p class="foot">学習するレベルを選択してください</p>
+    </section>
+
+    <!-- 演習画面 -->
+    <section id="practice" class="screen" hidden>
+      <div class="toolbar">
+        <button class="back" id="back">← レベル選択</button>
+        <div class="stats" id="stats"></div>
+        <div class="timer" id="timer" aria-label="経過時間">⏱ 0.0秒 / 目標50秒</div>
+      </div>
+
+      <div class="card">
+        <div class="heading">
+          <h2 id="levelTitle"></h2>
+          <span class="tag" id="topic"></span>
+        </div>
+        <div class="diagram" id="diagram" role="img" aria-label="問題の回路図"></div>
+        <p class="question" id="question"></p>
+        <div class="choices" id="choices"></div>
+        <div class="result" id="result" aria-live="assertive" hidden></div>
+        <button type="button" class="explainBtn" id="explainBtn" hidden>解説を見る ▼</button>
+        <div class="explainBox" id="explainBox" hidden></div>
+        <div class="actions">
+          <button class="next" id="next" hidden>次の問題 →</button>
+        </div>
+      </div>
+
+      <p class="foot">値と単位の桁に注目して選ぼう</p>
+    </section>
+
+    <!-- 結果画面 -->
+    <section id="summary" class="screen" hidden>
+      <header class="top">
+        <h1>⚡ 電気回路 択一特訓</h1>
+      </header>
+      <div class="scoreCard">
+        <span class="tag" id="summaryLevel"></span>
+        <h2>10問の結果</h2>
+        <div class="scoreBig" id="scoreBig"></div>
+        <div class="scoreStatus" id="scoreStatus"></div>
+        <div class="scoreBreakdown" id="scoreBreakdown"></div>
+        <p id="scoreNote"></p>
+        <button type="button" class="homeButton" id="summaryHome">トップ画面に戻る →</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // DOM取得・単位表記ヘルパー
+      const $ = (id) => document.getElementById(id);
+      const ohm = (s) => String(s).replace(/\u03A9|\u2126/g, '<span class="ohm">\u03A9</span>');
+
+      // レベル定義（タイトル, テーマ）
+      const levels = [
+        ['基礎編', '電圧・電流・抵抗'],
+        ['直列・並列編', '合成抵抗・分圧・分流'],
+        ['交流基礎編', 'コイル・コンデンサ'],
+        ['応用編', 'RLC複合回路']
+      ];
+
+      // 固定サンプル問題データ（現在は generateSet() でランダム10問を生成しているため未使用）
+      const problems = [
+        [
+          { kind: 'single', v: '12 V', a: '1.2 kΩ', q: '回路に流れる電流は、およそいくら？', options: ['0.01 mA', '10 mA', '1 A', '10 A'], correct: 1, ex: '12 ÷ 1200 = 0.01 A。1 A = 1000 mAなので10 mAです。抵抗がkΩなら電流はmA程度と見積もれます。' },
+          { kind: 'single', v: '24 V', a: '120 Ω', q: '回路に流れる電流は、およそいくら？', options: ['0.02 A', '0.2 A', '2 A', '20 A'], correct: 1, ex: '24 ÷ 120 = 0.2 A。120 Ωは24 Vの5倍なので、電流は1/5 Aです。' }
+        ],
+        [
+          { kind: 'series', v: '12 V', a: '100 Ω', b: '200 Ω', q: 'R2に加わる電圧はいくら？', options: ['2 V', '4 V', '8 V', '12 V'], correct: 2, ex: '直列回路の電圧は抵抗比で分かれます。R1:R2=1:2なので、R2は全体12 Vの2/3、つまり8 V。' },
+          { kind: 'parallel', v: '12 V', a: '100 Ω', b: '200 Ω', q: 'R1に流れる電流はいくら？', options: ['0.06 A', '0.12 A', '0.18 A', '1.2 A'], correct: 1, ex: '並列では各抵抗に12 Vがかかります。R1の電流は12 ÷ 100 = 0.12 Aです。' }
+        ],
+        [
+          { kind: 'coil', v: '100 V', freq: '50 Hz', a: '100 mH', q: 'コイルの誘導性リアクタンスは、およそいくら？', options: ['3.1 Ω', '31 Ω', '310 Ω', '3100 Ω'], correct: 1, ex: 'XL=2πfL。2×3.14×50×0.1 ≈ 31 Ω。100 mHは0.1 Hです。' },
+          { kind: 'capacitor', v: '100 V', freq: '50 Hz', a: '100 μF', q: 'コンデンサの容量性リアクタンスは、およそいくら？', options: ['3.2 Ω', '32 Ω', '320 Ω', '3200 Ω'], correct: 1, ex: 'XC=1/(2πfC)。100 μF=0.0001 Fなので、およそ32 Ωです。' }
+        ],
+        [
+          { kind: 'rl', v: '100 V', freq: '50 Hz', a: '30 Ω', b: '約40 Ω', q: 'R=30 Ω、XL≈40 Ωの直列RL回路。インピーダンスの大きさは？', options: ['10 Ω', '50 Ω', '70 Ω', '120 Ω'], correct: 1, ex: '直列RL回路では |Z|=√(R²+XL²)。3:4:5の比なので約50 Ωです。' },
+          { kind: 'rc', v: '100 V', freq: '50 Hz', a: '60 Ω', b: '約80 Ω', q: 'R=60 Ω、XC≈80 Ωの直列RC回路。電流の大きさは？', options: ['0.1 A', '1 A', '10 A', '100 A'], correct: 1, ex: 'インピーダンスの大きさは√(60²+80²)=100 Ω。電流は100 V ÷ 100 Ω=1 Aです。' }
+        ]
+      ];
+
+      // =======================================================================
+      // SVG回路図の描画
+      // =======================================================================
+      function circuit(p) {
+        const wire = '#24364a';
+        const stroke = `stroke="${wire}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+        const line = (x1, y1, x2, y2) =>
+          `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${stroke}/>`;
+        const txt = (x, y, t, size = 17) =>
+          `<text x="${x}" y="${y}" text-anchor="middle" fill="#15243b" font-family="Arial, Helvetica, sans-serif" font-size="${size}" font-weight="500" paint-order="stroke" stroke="#f8fbff" stroke-width="2" stroke-linejoin="round">${String(t).replace(/Ω/g, 'Ω').replace(/Ω/g, '\u03A9')}</text>`;
+
+        // 【抵抗素子①：横置き・ジグザグ】single / series / rl / rc で使用
+        const resistor = (x, label) =>
+          `${line(x - 55, 55, x - 36, 55)}<polyline points="${x - 36},55 ${x - 27},43 ${x - 18},67 ${x - 9},43 ${x},67 ${x + 9},43 ${x + 18},67 ${x + 27},43 ${x + 36},55" ${stroke}/>${line(x + 36, 55, x + 55, 55)}${txt(x, 27, label, 15)}`;
+
+        // コイル・コンデンサ素子パーツ
+        const coil = (x, label) =>
+          `${line(x - 55, 55, x - 36, 55)}<path d="M${x - 36} 55 a9 9 0 0 1 18 0 a9 9 0 0 1 18 0 a9 9 0 0 1 18 0 a9 9 0 0 1 18 0" ${stroke}/>${line(x + 36, 55, x + 55, 55)}${txt(x, 27, label, 15)}`;
+        const cap = (x, label) =>
+          `${line(x - 55, 55, x - 8, 55)}${line(x - 8, 36, x - 8, 74)}${line(x + 8, 36, x + 8, 74)}${line(x + 8, 55, x + 55, 55)}${txt(x, 27, label, 15)}`;
+
+        // 電源パーツ（直流 / 交流）
+        const source = () =>
+          `${line(60, 55, 60, 98)}${line(45, 98, 75, 98)}${line(51, 110, 69, 110)}${line(60, 110, 60, 165)}${txt(28, 103, p.v, 14)}`;
+        const ac = () =>
+          `${line(60, 55, 60, 90)}<circle cx="60" cy="110" r="20" ${stroke}/><path d="M45 110 q7 -13 15 0 t15 0" ${stroke}/>${line(60, 130, 60, 165)}${txt(22, 108, p.v, 14)}${txt(25, 129, p.freq, 12)}`;
+
+        let top = '';
+        let bottom = line(60, 165, 440, 165);
+        const left = (p.kind === 'single' || p.kind === 'series' || p.kind === 'parallel') ? source() : ac();
+
+        if (p.kind === 'parallel') {
+          top = line(60, 55, 440, 55);
+          [220, 365].forEach((x, i) => {
+            top +=
+              line(x, 55, x, 85) +
+              // 【抵抗素子②：縦置き・長方形】parallel 分岐内で R1 / R2 を描画
+              `<rect x="${x - 9}" y="85" width="18" height="48" ${stroke}/>` +
+              line(x, 133, x, 165) +
+              txt(x + 36, 103, `R${i + 1}`, 13) +
+              txt(x + 42, 123, i ? p.b : p.a, 13);
+          });
+        } else {
+          const elements = [];
+if (p.kind === 'single') elements.push(resistor(260, `R = ${p.a}`));
+if (p.kind === 'series') elements.push(resistor(185, `R1 ${p.a}`), resistor(340, `R2 ${p.b}`));
+if (p.kind === 'coil') elements.push(coil(260, `L = ${p.a}`));
+if (p.kind === 'capacitor') elements.push(cap(260, `C = ${p.a}`));
+if (p.kind === 'rl') elements.push(resistor(185, `R ${p.a}`), coil(340, `XL ${p.b}`));
+if (p.kind === 'rc') elements.push(resistor(185, `R ${p.a}`), cap(340, `XC ${p.b}`));
+
+// 素子同士の間を繋ぐ配線（半幅55前提: 185+55=240 〜 340-55=285）
+const connectors = [];
+for (let i = 0; i < elements.length - 1; i++) {
+  connectors.push(line(240, 55, 285, 55));
+}
+
+const wiredElements = elements.map((el, i) => (i < connectors.length ? el + connectors[i] : el));
+
+top =
+  line(60, 55, elements.length === 1 ? 205 : 130, 55) +
+  wiredElements.join('') +
+  line(elements.length === 1 ? 315 : 395, 55, 440, 55);
+
+        }
+
+        return `<svg viewBox="0 0 500 205" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${top}${line(440, 55, 440, 165)}${bottom}${left}</svg>`;
+      }
+
+      // =======================================================================
+      // 解説文・数値比較バーの生成
+      // =======================================================================
+      function explanation(p) {
+        // 接頭辞（k, M, m, μ）を考慮して数値へ変換
+        const val = (s) => {
+          const m = String(s).match(/([\d.]+)\s*(k|M|m|μ)?/);
+          const mult = { k: 1e3, M: 1e6, m: 1e-3, 'μ': 1e-6 }[m[2]] || 1;
+          return Number(m[1]) * mult;
+        };
+        const fmt = (x) => Number(x.toPrecision(3)).toLocaleString('ja-JP');
+
+        const a = p.graphA ?? val(p.a);
+        const b = p.graphB ?? (p.b ? val(p.b) : 1);
+        const max = Math.max(a, b, 1e-12);
+
+        const row = (label, value, color) =>
+          `<div class="barRow"><strong>${label}</strong><div><div class="barTrack"><div class="barFill ${color}" style="width:${Math.max(0.3, value / max * 100)}%"></div></div><small>${fmt(value)}（数値のみ）</small></div></div>`;
+
+        let order = '';
+        let ratio = '';
+        let graph = '';
+
+        if (p.kind === 'single' || p.kind === 'parallel') {
+          const v = val(p.v);
+          const r = val(p.a);
+          const i = v / r;
+          const vo = 10 ** Math.floor(Math.log10(v));
+          const ro = 10 ** Math.floor(Math.log10(r));
+          order = `オームの法則 I=V÷R。電圧は約${fmt(vo)}、抵抗は約${fmt(ro)}という桁です。まず${fmt(vo)}÷${fmt(ro)}=${fmt(vo / ro)} Aの桁をつかみます。`;
+          ratio = `数値だけを比べると、${fmt(v)}÷${fmt(r)}≈${fmt(i)}。つまり${fmt(i * 1000)} mA程度です。棒の長さは電圧${fmt(v)}と抵抗${fmt(r)}を、単位を外した数値として同一スケールで比較しています。`;
+          graph = row('電圧', v, '') + row('抵抗', r, 'second');
+        } else if (p.kind === 'series') {
+          const r1 = val(p.a);
+          const r2 = val(p.b);
+          const v = val(p.v);
+          order = '直列回路では、電圧は抵抗値の比で分配されます。';
+          ratio = `抵抗の数値比は${fmt(r1)}:${fmt(r2)}。R2の取り分は${fmt(r2 / (r1 + r2) * 100)}%で、${fmt(v * r2 / (r1 + r2))} V程度です。`;
+          graph = row('R1', r1, '') + row('R2', r2, 'second');
+        } else if (p.kind === 'coil') {
+          const f = val(p.freq);
+          const l = val(p.a);
+          const x = 2 * Math.PI * f * l;
+          order = 'XL=2πfL。周波数とインダクタンスを掛けるので、どちらかが10倍ならXLも10倍です。';
+          ratio = `2π≈6として、${fmt(f)}×${fmt(l)}×6≈${fmt(x)} Ωです。`;
+          graph = row('f', f, '') + row('L', l, 'second');
+        } else if (p.kind === 'capacitor') {
+          const f = val(p.freq);
+          const c = val(p.a);
+          const x = 1 / (2 * Math.PI * f * c);
+          order = 'XC=1/(2πfC)。周波数と容量の積の逆数になるので、どちらかが10倍ならXCは約10分の1です。';
+          ratio = `2π≈6として、1÷(6×${fmt(f)}×${fmt(c)})≈${fmt(x)} Ωです。`;
+          graph = row('f', f, '') + row('C', c, 'second');
+        } else {
+          const r = val(p.a);
+          const x = val(p.b);
+          const z = Math.hypot(r, x);
+          order = 'Rとリアクタンスは直角三角形の2辺。合成値は単純な足し算より小さく、長い方の辺以上になります。';
+          ratio = `数値比${fmt(r)}:${fmt(x)}から斜辺は約${fmt(z)} Ω。${p.kind === 'rc' ? `電流は${fmt(val(p.v) / z)} A程度です。` : ''}`;
+          graph = row('R', r, '') + row('X', x, 'second');
+        }
+
+        return ohm(`
+          <h3>① オーダーを公式に当てはめる</h3>
+          <p>${order}</p>
+          <h3>② 数字だけの比率をイメージする</h3>
+          ${graph}
+          <p class="barNote">棒グラフは単位を取り除いた数値の比較です。物理量の大小を直接比較しているわけではありません。</p>
+          <p>${ratio}</p>
+          <p><strong>正解：</strong>${p.options[p.correct]}</p>
+        `);
+      }
+
+      // =======================================================================
+      // 問題セット（10問）の自動生成
+      // =======================================================================
+      function generateSet(level) {
+        const pick = (a) => a[Math.floor(Math.random() * a.length)];
+        const fmt = (x) => String(Number(x.toPrecision(2)));
+        const format = (x, unit) => `${fmt(x)} ${unit}`;
+
+        // 正解の桁をずらした4択（0.1倍 / 1倍 / 10倍 / 100倍）を回転配置
+        const choose = (answer, unit) => {
+          const vals = [answer / 10, answer, answer * 10, answer * 100];
+          const shift = Math.floor(Math.random() * 4);
+          const arr = vals.map((_, i) => format(vals[(i + shift) % 4], unit));
+          return { options: arr, correct: (1 - shift + 4) % 4 };
+        };
+
+        const set = [];
+        for (let n = 0; n < 10; n++) {
+          let p;
+          let ans;
+          let unit;
+
+          if (level === 0) {
+            const v = pick([6, 12, 24, 48, 100]);
+            const r = pick([100, 200, 500, 1000, 2000, 5000]);
+            ans = v / r * 1000;
+            unit = 'mA';
+            p = { kind: 'single', v: format(v, 'V'), a: format(r, 'Ω'), q: '回路に流れる電流は、およそ何mA？' };
+          } else if (level === 1) {
+            const v = pick([6, 12, 24, 48]);
+            const r1 = pick([100, 200, 300]);
+            const r2 = r1 * pick([2, 3, 4]);
+            if (n % 2 === 0) {
+              ans = v * r2 / (r1 + r2);
+              unit = 'V';
+              p = { kind: 'series', v: format(v, 'V'), a: format(r1, 'Ω'), b: format(r2, 'Ω'), q: 'R2に加わる電圧は、およそ何V？' };
+            } else {
+              ans = v / r1 * 1000;
+              unit = 'mA';
+              p = { kind: 'parallel', v: format(v, 'V'), a: format(r1, 'Ω'), b: format(r2, 'Ω'), q: 'R1に流れる電流は、およそ何mA？' };
+            }
+          } else if (level === 2) {
+            const f = pick([50, 100, 200, 500]);
+            if (n % 2 === 0) {
+              const l = pick([0.01, 0.02, 0.05, 0.1]);
+              ans = 2 * Math.PI * f * l;
+              unit = 'Ω';
+              p = { kind: 'coil', v: '100 V', freq: format(f, 'Hz'), a: format(l * 1000, 'mH'), q: '誘導性リアクタンスは、およそ何Ω？' };
+            } else {
+              const c = pick([10, 20, 50, 100]) * 1e-6;
+              ans = 1 / (2 * Math.PI * f * c);
+              unit = 'Ω';
+              p = { kind: 'capacitor', v: '100 V', freq: format(f, 'Hz'), a: format(c * 1e6, 'μF'), q: '容量性リアクタンスは、およそ何Ω？' };
+            }
+          } else {
+            const scale = pick([1, 2, 5, 10]);
+            const r = 3 * scale;
+            const x = 4 * scale;
+            const z = 5 * scale;
+            if (n % 2 === 0) {
+              ans = z;
+              unit = 'Ω';
+              p = { kind: 'rl', v: '100 V', freq: '50 Hz', a: format(r, 'Ω'), b: format(x, 'Ω'), q: '直列RL回路のインピーダンスの大きさは、およそ何Ω？' };
+            } else {
+              const v = pick([10, 50, 100]);
+              ans = v / z;
+              unit = 'A';
+              p = { kind: 'rc', v: format(v, 'V'), freq: '50 Hz', a: format(r, 'Ω'), b: format(x, 'Ω'), q: '直列RC回路に流れる電流は、およそ何A？' };
+            }
+          }
+
+          Object.assign(p, choose(ans, unit));
+          set.push(p);
+        }
+        return set;
+      }
+
+      // =======================================================================
+      // 状態管理・タイマー制御
+      // =======================================================================
+      let level = 0;
+      let index = 0;
+      let score = 0;
+      let answered = false;
+      let active = [];
+
+      let startAt = 0;
+      let elapsedMs = 0;
+      let timerId = null;
+
+      const elapsed = () => (startAt ? Math.max(0, performance.now() - startAt) : elapsedMs);
+
+      function updateTimer() {
+        const sec = elapsed() / 1000;
+        $('timer').textContent = `⏱ ${sec.toFixed(1)}秒 / 目標50秒`;
+        $('timer').classList.toggle('over', sec > 50);
+      }
+
+      function stopTimer() {
+        if (startAt) {
+          elapsedMs = elapsed();
+          startAt = 0;
+        }
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        updateTimer();
+      }
+
+      function beginTimer() {
+        stopTimer();
+        elapsedMs = 0;
+        startAt = performance.now();
+        updateTimer();
+        timerId = setInterval(updateTimer, 100);
+      }
+
+      // =======================================================================
+      // 画面描画・イベント登録
+      // =======================================================================
+      const home = $('home');
+      const practice = $('practice');
+
+      // レベル選択ボタンの生成
+      levels.forEach((l, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'level';
+        b.innerHTML = `<strong>LEVEL ${i + 1}</strong><span>${l[0]}<br>${l[1]}</span><span class="arrow">↗</span>`;
+        b.addEventListener('click', () => {
+          level = i;
+          index = 0;
+          score = 0;
+          active = generateSet(i);
+          home.hidden = true;
+          beginTimer();
+          practice.hidden = false;
+          render();
+        });
+        $('levels').append(b);
+      });
+
+      // 現在の問題を描画
+      function render() {
+        answered = false;
+        const p = active[index];
+
+        $('levelTitle').textContent = `LEVEL ${level + 1}｜${levels[level][0]}`;
+        $('topic').textContent = levels[level][1];
+        $('stats').textContent = `第${index + 1}問 / 10 正解 ${score} / ${index}`;
+        $('diagram').innerHTML = circuit(p);
+        $('question').innerHTML = ohm(p.q);
+        $('choices').replaceChildren();
+
+        $('result').hidden = true;
+        $('explainBtn').hidden = true;
+        $('explainBox').hidden = true;
+        $('next').hidden = true;
+
+        p.options.forEach((option, i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'choice';
+          b.innerHTML = `${'ABCD'[i]}. ${ohm(option)}`;
+
+          b.addEventListener('click', () => {
+            if (answered) return;
+            answered = true;
+
+            const isCorrect = i === p.correct;
+            if (isCorrect) score++;
+            if (index === 9) stopTimer();
+
+            $('choices').querySelectorAll('button').forEach((x, j) => {
+              x.disabled = true;
+              if (j === p.correct) x.classList.add('correct');
+              else if (j === i) x.classList.add('wrong');
+            });
+
+            $('result').hidden = false;
+            $('result').className = 'result ' + (isCorrect ? 'ok' : 'ng');
+            $('result').textContent = isCorrect ? '正解！' : '不正解';
+
+            $('explainBtn').hidden = false;
+            $('explainBtn').textContent = '解説を見る ▼';
+            $('explainBox').hidden = true;
+
+            $('stats').textContent = `第${index + 1}問 / 10 正解 ${score} / ${index + 1}`;
+            $('next').hidden = false;
+            $('next').textContent = index === 9 ? '結果を見る →' : '次の問題 →';
+          });
+
+          $('choices').append(b);
+        });
+      }
+
+      // 解説の開閉
+      $('explainBtn').addEventListener('click', () => {
+        const box = $('explainBox');
+        box.hidden = !box.hidden;
+        $('explainBtn').textContent = box.hidden ? '解説を見る ▼' : '解説を閉じる ▲';
+        if (!box.hidden) {
+          box.innerHTML = explanation(active[index]);
+        }
+      });
+
+      // 結果画面の表示（50秒超過で5秒ごとに1点減点、7点以上で合格）
+      function showSummary() {
+        stopTimer();
+        const seconds = elapsedMs / 1000;
+        const over = Math.max(0, seconds - 50);
+        const penalty = Math.round(over / 5);
+        const finalScore = Math.max(0, score - penalty);
+        const passed = finalScore >= 7;
+
+        practice.hidden = true;
+        $('summary').hidden = false;
+        $('summaryLevel').textContent = `LEVEL ${level + 1}｜${levels[level][0]}`;
+        $('scoreBig').textContent = `${finalScore} / 10点`;
+        $('scoreBreakdown').innerHTML =
+          `正解数：<strong>${score} / 10問</strong><br>` +
+          `所要時間：<strong>${seconds.toFixed(1)}秒</strong>（目標50秒）<br>` +
+          `時間超過：<strong>${over.toFixed(1)}秒</strong><br>` +
+          `時間オーバーによる減点：<strong>−${penalty}点</strong><br>` +
+          `最終得点：<strong>${finalScore}点</strong>`;
+        $('scoreStatus').textContent = passed ? '合格！' : '不合格';
+        $('scoreStatus').className = 'scoreStatus ' + (passed ? 'pass' : 'fail');
+        $('scoreNote').textContent = passed
+          ? '7点以上の合格ラインを達成しました！'
+          : '合格ラインは7点です。もう一度挑戦してみましょう。';
+      }
+
+      $('summaryHome').addEventListener('click', () => {
+        $('summary').hidden = true;
+        home.hidden = false;
+      });
+
+      $('back').addEventListener('click', () => {
+        stopTimer();
+        practice.hidden = true;
+        home.hidden = false;
+      });
+
+      $('next').addEventListener('click', () => {
+        if (index === 9) showSummary();
+        else {
+          index++;
+          render();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
+```[cite: 1]
